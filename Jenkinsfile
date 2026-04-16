@@ -19,23 +19,35 @@ pipeline {
     STAGING_ENVIRONMENT_KEY = '' // e.g., 'b924d212-d5ca-46e9-ada6-b3660cc5d6d1'
     PRD_ENVIRONMENT_KEY     = '' // e.g., 'caf42e10-74f8-4810-9907-701672ebfd01'
 
-    // Asset key to be promoted <replace - mandatory>
-    ASSET_KEY = '' // e.g. 'e051e113-6ae2-4ef8-895d-a6682e6f8f76'
-
+   
     // Optional approvers for the “Select revision” prompt <replace - optional>
     SUBMITTERS = '' // e.g., 'john,alice'
   }
 
   stages {
 
+    stage('Select asset') {
+      steps {
+        script {
+          // Dynamically select asset and set ASSET_KEY
+          env.ASSET_KEY = selectAsset(
+            tokenUrl: env.TOKEN_URL,
+            baseUrl: env.BASE_URL
+          )
+        }
+      }
+    }
+
     stage('Select revision') {
       steps {
         script {
           // Uses env.TOKEN_URL, env.BASE_URL, env.ASSET_KEY and default API paths
-          selectRevision(
+          def result = selectRevision(
             submitters: env.SUBMITTERS,
             timeoutMinutes: 0  // 0 => wait indefinitely for selection
           )
+          env.REVISION_SELECTED = result.revision
+          env.BUILD_KEY = result.buildKey
           // After this, env.REVISION_SELECTED and env.BUILD_KEY are set
         }
       }
